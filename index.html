@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulador de Ciberseguridad</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background: #0d1b2a;
+      color: #e0e0e0;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: radial-gradient(circle, rgba(0,255,255,0.15) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: moveBg 20s linear infinite;
+      z-index: -1;
+    }
+    @keyframes moveBg {
+      from { background-position: 0 0; }
+      to { background-position: 1000px 1000px; }
+    }
+    header {
+      background: linear-gradient(90deg, #0d6efd, #00b4d8, #6610f2);
+      padding: 20px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    header h1 { margin: 0; font-size: 2em; letter-spacing: 2px; }
+    header p { margin: 5px 0 0; font-size: 1.1em; }
+    main { padding: 20px; max-width: 1000px; margin: auto; }
+    .card {
+      background: rgba(20, 20, 40, 0.9);
+      border-left: 5px solid #ff4d4d;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 0 15px rgba(255,0,0,0.4);
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    button {
+      background: linear-gradient(90deg, #0d6efd, #00b4d8);
+      border: none;
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 5px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.2s, background 0.3s;
+    }
+    button:hover { transform: scale(1.05); background: linear-gradient(90deg, #00b4d8, #0d6efd); }
+    table {
+      width: 100%; border-collapse: collapse; margin-top: 20px;
+      background: rgba(30,30,50,0.9); border-radius: 8px; overflow: hidden;
+    }
+    th, td { border: 1px solid #333; padding: 10px; text-align: center; }
+    th { background: #00b4d8; color: #fff; }
+    td { color: #e0e0e0; }
+    #listaDispositivos {
+      padding: 0; margin: 0; list-style: none;
+    }
+    #listaDispositivos li {
+      padding: 10px 12px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .device-safe {
+      background: rgba(40, 120, 60, 0.25);
+      border-color: #2fd87a;
+      color: #d4ffd9;
+    }
+    .device-danger {
+      background: rgba(150, 40, 40, 0.28);
+      border-color: #ff6b6b;
+      color: #ffdada;
+    }
+    .login-container {
+      max-width: 400px; margin: 50px auto;
+      background: rgba(30,30,50,0.95); padding: 20px;
+      border-radius: 8px; box-shadow: 0 0 20px rgba(0,255,255,0.3);
+    }
+    input {
+      width: 100%; padding: 10px; margin: 8px 0;
+      border-radius: 5px; border: none;
+      background: #1e1e2f; color: #fff;
+    }
+    .eye {
+      position: absolute; right: 10px; top: 10px;
+      cursor: pointer; color: #00b4d8;
+    }
+    a { color: #00b4d8; cursor: pointer; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Red Doméstica Segura</h1>
+    <p>Panel de Intrusión y Respuesta</p>
+  </header>
+
+  <!-- Pantalla de login -->
+  <div id="loginScreen" class="login-container">
+    <h2>Iniciar Sesión</h2>
+    <input type="text" id="loginUser" placeholder="Usuario">
+    <div style="position:relative;">
+      <input type="password" id="loginPass" placeholder="Contraseña">
+      <span class="eye" id="eyeLogin" onclick="togglePassword('loginPass','eyeLogin')">👁️</span>
+    </div>
+    <button onclick="login()">Ingresar</button>
+    <p>¿No tienes cuenta? <a onclick="showRegister()">Regístrate aquí</a></p>
+  </div>
+
+  <!-- Pantalla de registro -->
+  <div id="registerScreen" class="login-container" style="display:none;">
+    <h2>Crear Cuenta</h2>
+    <input type="text" id="regUser" placeholder="Usuario">
+    <div style="position:relative;">
+      <input type="password" id="regPass" placeholder="Contraseña (mínimo 8 caracteres)">
+      <span class="eye" id="eyeReg" onclick="togglePassword('regPass','eyeReg')">👁️</span>
+    </div>
+    <button onclick="register()">Registrar</button>
+    <p>¿Ya tienes cuenta? <a onclick="showLogin()">Inicia sesión</a></p>
+  </div>
+
+  <!-- Dashboard principal -->
+  <main id="dashboard" style="display:none;">
+    <h2>Bienvenido, <span id="userName"></span></h2>
+    <button onclick="simularAtaque()">🔒 Simular Ataque</button>
+    <div id="alertas"></div>
+
+    <h2>Dispositivos conectados</h2>
+    <ul id="listaDispositivos"></ul>
+
+    <h2>Historial de ataques</h2>
+    <table>
+      <thead>
+        <tr><th>Fecha/Hora</th><th>IP origen</th><th>Ubicación</th><th>Dispositivo</th><th>Acción</th></tr>
+      </thead>
+      <tbody id="historial"></tbody>
+    </table>
+  </main>
+
+  <script>
+    // Mostrar/ocultar contraseña
+    function togglePassword(inputId, eyeId) {
+      let input = document.getElementById(inputId);
+      let eye = document.getElementById(eyeId);
+      if (input.type === "password") {
+        input.type = "text";
+        eye.innerText = "🙈";
+      } else {
+        input.type = "password";
+        eye.innerText = "👁️";
+      }
+    }
+
+    // Registro/Login con localStorage
+    function register() {
+      let user = document.getElementById("regUser").value;
+      let pass = document.getElementById("regPass").value;
+      if (!user || !pass) { alert("Completa todos los campos."); return; }
+      if (pass.length < 8) { alert("La contraseña debe tener al menos 8 caracteres."); return; }
+      localStorage.setItem("user_"+user, pass);
+      alert("Cuenta creada exitosamente.");
+      showLogin();
+    }
+
+    function login() {
+      let user = document.getElementById("loginUser").value;
+      let pass = document.getElementById("loginPass").value;
+      let storedPass = localStorage.getItem("user_"+user);
+      if (storedPass && storedPass === pass) {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("userName").innerText = user;
+        cargarDispositivos();
+      } else {
+        alert("Usuario o contraseña incorrectos.");
+      }
+    }
+
+    function showRegister() {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("registerScreen").style.display = "block";
+    }
+    function showLogin() {
+      document.getElementById("registerScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "block";
+    }
+
+    // Dispositivos simulados
+    let dispositivos = ["PC Escritorio", "Laptop", "Smartphone", "Smart TV", "Router WiFi"];
+    let ubicaciones = ["Quito", "Madrid", "Nueva York", "Tokio", "Buenos Aires"];
+    let dispositivoEstado = {};
+
+    function inicializarEstados() {
+      dispositivos.forEach(d => dispositivoEstado[d] = false);
+    }
+
+    function cargarDispositivos() {
+      let lista = document.getElementById("listaDispositivos");
+      lista.innerHTML = "";
+      dispositivos.forEach(d => {
+        let li = document.createElement("li");
+        li.innerText = `${d} - ${dispositivoEstado[d] ? 'RIESGO' : 'Seguro'}`;
+        li.className = dispositivoEstado[d] ? 'device-danger' : 'device-safe';
+        lista.appendChild(li);
+      });
+    }
+
+    function simularAtaque() {
+      let historial = document.getElementById("historial");
+      let alertas = document.getElementById("alertas");
+      let ip = `192.168.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`;
+      let ubicacion = ubicaciones[Math.floor(Math.random() * ubicaciones.length)];
+      let dispositivo = dispositivos[Math.floor(Math.random() * dispositivos.length)];
+      let acciones = ["Bloqueado", "Aislamiento", "Notificación enviada", "Acceso denegado"];
+      let accion = acciones[Math.floor(Math.random() * acciones.length)];
+
+      dispositivos.forEach(d => dispositivoEstado[d] = false);
+      dispositivoEstado[dispositivo] = true;
+      cargarDispositivos();
+
+      let fila = document.createElement("tr");
+      fila.innerHTML = `<td>${new Date().toLocaleString()}</td><td>${ip}</td><td>${ubicacion}</td><td>${dispositivo}</td><td>${accion}</td>`;
+      historial.prepend(fila);
+
+      alertas.innerHTML = `<div class="card"><strong>Alerta:</strong> intento de intrusión detectado desde <em>${ip}</em> en <em>${ubicacion}</em> contra <em>${dispositivo}</em>. Acción: <strong>${accion}</strong>.</div>`;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      inicializarEstados();
+      showLogin();
+    });
+  </script>
+</body>
+</html>
+    
